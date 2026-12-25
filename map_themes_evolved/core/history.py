@@ -203,6 +203,12 @@ class VisibilityHistory(QObject):
         if not 0 <= i < len(self.entries):
             return None
         entry = self.entries[i]
+        # Legend items, layer styles and new layers change without a capture:
+        # remember them in the state we leave, so that going back to it restores them
+        cur = self.current
+        if cur is not None:
+            cur.record = self.service.current_record()
+            cur.key = state_key(cur.record)
         self._applying = True
         try:
             self.service.apply_record(entry.record)

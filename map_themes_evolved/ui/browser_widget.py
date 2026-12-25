@@ -504,7 +504,10 @@ class ThemeBrowser(QWidget):
     # selection helpers
     # ------------------------------------------------------------------
     def selected_index(self):
-        idx = self.tree.currentIndex()
+        # Ctrl+click can leave the current row outside the selection: a single
+        # selected row wins
+        rows = self.tree.selectionModel().selectedRows()
+        idx = rows[0] if len(rows) == 1 else self.tree.currentIndex()
         return idx if idx.isValid() else None
 
     def selected_key(self):
@@ -1007,9 +1010,9 @@ class ThemeBrowser(QWidget):
         if len(keys) > 1:
             self.delete_keys(keys)
             return
-        key = self.selected_key()
-        if not key:
+        if not keys:
             return
+        key = keys[0]
         if key[0] == "theme":
             self.delete_themes([key[1]])
         elif key[0] == "folder":
@@ -1127,7 +1130,8 @@ class ThemeBrowser(QWidget):
 
         def _restore():
             for n, rec in removed.items():
-                self.service.insert_record(n, rec)
+                # never overwrite a theme that got the same name in the meantime
+                self.service.insert_record(paths.unique_name(n, self.service.names()), rec)
 
         text = label or (tr("Theme “{}” deleted.").format(names[0]) if len(removed) == 1
                          else tr("{} themes deleted.").format(len(removed)))
@@ -1207,14 +1211,15 @@ class ThemeBrowser(QWidget):
         mapping = dict(extra or {})
         for old, new in moves:
             mapping.update(paths.plan_folder_rename(names, old, new, sep, spaced))
+        look = self.service.look_state()
         # move the custom order first, so per-theme rename tracking finds nothing stale
         for old, new in moves:
             self.service.move_folder_order(old, new)
         try:
             applied = self.service.rename_many(mapping)  # raises ValueError on conflicts
         except ValueError:
-            for old, new in reversed(moves):
-                self.service.move_folder_order(new, old)
+            # moving back is not enough: an existing target folder has its own order and colors
+            self.service.restore_look(look)
             raise
         for old, new in moves:
             self._move_session_folders(old, new)
@@ -1229,11 +1234,15 @@ class ThemeBrowser(QWidget):
         if applied:
             inverse = {v: k for k, v in applied.items()}
             undo_moves = [(new, old) for old, new in moves]
+            names_after = set(self.service.names())
 
             def _undo():
+                unchanged = set(self.service.names()) == names_after
                 for o, n in undo_moves:
                     self.service.move_folder_order(o, n)
                 self.service.rename_many(inverse)
+                if unchanged:
+                    self.service.restore_look(look)
                 for o, n in undo_moves:
                     self._move_session_folders(o, n)
 

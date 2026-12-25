@@ -65,7 +65,7 @@ You can assign a shortcut to *Browse Map Themes…* in *Settings ▸ Keyboard Sh
 - Window positions are never stored in the project; they're in your QGIS settings. The undo list for theme edits (rename, move, delete…) lasts only for the session.
 - Disabling the plugin restores the original eye-button menu immediately.
 
-Tested on QGIS 3.44 (Qt5). It's written to also work on QGIS 4.x (Qt6), but that hasn't been tested yet.
+Tested on QGIS 3.44 (Qt5) and 4.4.1 (Qt6).
 
 ## Install
 

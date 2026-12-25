@@ -225,6 +225,18 @@ class ThemeService(QObject):
             self._colors.update(moved)
             self._write_colors()
 
+    def look_state(self):
+        """Copy of the custom order and the colors, for ``restore_look``."""
+        return {k: list(v) for k, v in self._order.items()}, dict(self._colors)
+
+    def restore_look(self, state):
+        order, colors = state
+        self._order = {k: list(v) for k, v in order.items()}
+        self._colors = dict(colors)
+        self._write_order()
+        self._write_colors()
+        self._schedule()
+
     # ------------------------------------------------------------------
     # highlight colors (project custom property "MapThemesEvolved/colors")
     # ------------------------------------------------------------------
